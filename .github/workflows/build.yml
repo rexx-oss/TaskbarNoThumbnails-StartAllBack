@@ -1,0 +1,37 @@
+name: Build TaskbarNoThumbnails
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-x64:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure CMake (x64)
+        run: cmake -B build -A x64
+
+      - name: Build MinSizeRel
+        run: cmake --build build --config MinSizeRel --parallel
+
+      - name: Stage binaries
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dist = Join-Path $PWD "dist"
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+
+          Copy-Item "build\MinSizeRel\TaskbarHook.dll" $dist -Force
+          Copy-Item "build\MinSizeRel\TaskbarHookInjector.exe" $dist -Force
+
+          Get-ChildItem $dist | Format-Table Name, Length
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TaskbarNoThumbnails-win64
+          path: dist/
+          if-no-files-found: error
